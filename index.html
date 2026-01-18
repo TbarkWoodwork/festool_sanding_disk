@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TBARK Festool Disc Generator</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f9;
+            --panel-bg: #ffffff;
+            --text-color: #333;
+            --accent-color: #007bff;
+            --border-color: #ddd;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar Controls */
+        .controls {
+            width: 350px;
+            background: var(--panel-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+        }
+
+        /* Logo Styling */
+        .sidebar-logo {
+            display: block;
+            max-width: 80%; /* Adjust width percentage as needed */
+            height: auto;
+            margin: 0 auto 10px auto; /* Center horizontally, margin bottom */
+        }
+
+        h1 { font-size: 1.1rem; margin: 0 0 10px 0; text-align: center; color: #444;}
+        h2 { font-size: 0.9rem; text-transform: uppercase; color: #666; border-bottom: 2px solid #eee; padding-bottom: 5px; margin-top: 0;}
+
+        .control-group {
+            margin-bottom: 5px;
+        }
+
+        label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+            align-items: center;
+        }
+
+        input[type="number"] {
+            width: 70px;
+            padding: 4px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        button.download-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: auto;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        button.download-btn:hover { background-color: #0056b3; }
+
+        /* Main Preview Area */
+        .preview {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #e0e0e0;
+            background-image: radial-gradient(#ccc 1px, transparent 1px);
+            background-size: 20px 20px;
+            padding: 20px;
+        }
+
+        svg {
+            background: white;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 100%;
+            max-height: 90vh;
+        }
+        
+        .note { font-size: 0.7rem; color: #777; margin-top: 2px; font-style: italic;}
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <img src="image_5.png" alt="TBARK Woodwork Logo" class="sidebar-logo">
+        <h1>Disc Generator</h1>
+        
+        <div class="control-group">
+            <h2>Base Dimensions</h2>
+            <label>Outer Diameter (mm) <input type="number" id="discDia" value="150" step="1"></label>
+            <label>Center Hole Dia (mm) <input type="number" id="centerHole" value="10" step="0.1"></label>
+        </div>
+
+        <div class="control-group">
+            <h2>Ring 1 (Inner)</h2>
+            <label>Radius from Center <input type="number" id="r1_rad" value="18" step="0.1"></label>
+            <label>Hole Diameter <input type="number" id="r1_hole" value="5" step="0.1"></label>
+            <label>Hole Count <input type="number" id="r1_count" value="8" step="1"></label>
+        </div>
+
+        <div class="control-group">
+            <h2>Ring 2</h2>
+            <label>Radius from Center <input type="number" id="r2_rad" value="32" step="0.1"></label>
+            <label>Hole Diameter <input type="number" id="r2_hole" value="8.4" step="0.1"></label>
+            <label>Hole Count <input type="number" id="r2_count" value="8" step="1"></label>
+        </div>
+
+        <div class="control-group">
+            <h2>Ring 3</h2>
+            <label>Radius from Center <input type="number" id="r3_rad" value="47" step="0.1"></label>
+            <label>Hole Diameter <input type="number" id="r3_hole" value="5" step="0.1"></label>
+            <label>Hole Count <input type="number" id="r3_count" value="8" step="1"></label>
+        </div>
+
+        <div class="control-group">
+            <h2>Ring 4 (Clusters)</h2>
+            <div class="note">Pattern: Small - Large - Small</div>
+            <label>Radius from Center <input type="number" id="r4_rad" value="59.5" step="0.1"></label>
+            <label>Large Hole Dia <input type="number" id="r4_big" value="8.4" step="0.1"></label>
+            <label>Small Hole Dia <input type="number" id="r4_small" value="5" step="0.1"></label>
+            <label>Cluster Spacing (mm) <input type="number" id="r4_spacing" value="11.3" step="0.1"></label>
+            <label>Cluster Count <input type="number" id="r4_count" value="8" step="1"></label>
+        </div>
+
+        <button class="download-btn" onclick="downloadSVG()">Download SVG</button>
+    </div>
+
+    <div class="preview">
+        <div id="svgContainer"></div>
+    </div>
+
+    <script>
+        function generateSVG() {
+            // 1. Get Values
+            const discDia = parseFloat(document.getElementById('discDia').value);
+            const centerHole = parseFloat(document.getElementById('centerHole').value);
+            const r = discDia / 2;
+
+            // Ring 1
+            const r1_rad = parseFloat(document.getElementById('r1_rad').value);
+            const r1_hole = parseFloat(document.getElementById('r1_hole').value) / 2;
+            const r1_count = parseInt(document.getElementById('r1_count').value);
+
+            // Ring 2
+            const r2_rad = parseFloat(document.getElementById('r2_rad').value);
+            const r2_hole = parseFloat(document.getElementById('r2_hole').value) / 2;
+            const r2_count = parseInt(document.getElementById('r2_count').value);
+
+            // Ring 3
+            const r3_rad = parseFloat(document.getElementById('r3_rad').value);
+            const r3_hole = parseFloat(document.getElementById('r3_hole').value) / 2;
+            const r3_count = parseInt(document.getElementById('r3_count').value);
+
+            // Ring 4 (Complex)
+            const r4_rad = parseFloat(document.getElementById('r4_rad').value);
+            const r4_big = parseFloat(document.getElementById('r4_big').value) / 2;
+            const r4_small = parseFloat(document.getElementById('r4_small').value) / 2;
+            const r4_spacing = parseFloat(document.getElementById('r4_spacing').value); // Arc length
+            const r4_count = parseInt(document.getElementById('r4_count').value);
+
+            // 2. Start Building SVG
+            // Define standard SVG header and viewBox
+            let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${discDia}mm" height="${discDia}mm" viewBox="-${r} -${r} ${discDia} ${discDia}">`;
+            
+            // Styles: Set cut line color to red and thin width
+            svg += `<g fill="none" stroke="#FF0000" stroke-width="0.1">`;
+
+            // Outer Cut and Center Hole (Grouped for organization)
+            svg += `<g id="OuterCut"><circle cx="0" cy="0" r="${r}" /></g>`;
+            svg += `<g id="CenterHole"><circle cx="0" cy="0" r="${centerHole/2}" /></g>`;
+
+            // Helper function for generating simple symmetrical rings
+            const addRing = (id, radius, holeR, count) => {
+                let s = `<g id="${id}">`;
+                const step = 360 / count;
+                for(let i=0; i<count; i++) {
+                    // Use SVG rotation transform to place holes easily
+                    s += `<circle cx="${radius}" cy="0" r="${holeR}" transform="rotate(${i * step})" />`;
+                }
+                s += `</g>`;
+                return s;
+            };
+
+            // Add Simple Rings 1, 2, and 3 using current inputs
+            svg += addRing("Ring1_Inner", r1_rad, r1_hole, r1_count);
+            svg += addRing("Ring2", r2_rad, r2_hole, r2_count);
+            svg += addRing("Ring3", r3_rad, r3_hole, r3_count);
+
+            // Add Complex Ring 4 (Clusters)
+            // Calculate angle offset for the small flanking holes based on spacing (arc length)
+            // Formula: Angle (degrees) = (ArcLength / Radius) * (180 / PI)
+            const offsetDeg = (r4_spacing / r4_rad) * (180 / Math.PI);
+            
+            svg += `<g id="Ring4_Clusters">`;
+            const r4_step = 360 / r4_count;
+            for(let i=0; i<r4_count; i++) {
+                const baseAngle = i * r4_step;
+                // 1. Center Large Hole
+                svg += `<circle cx="${r4_rad}" cy="0" r="${r4_big}" transform="rotate(${baseAngle})" />`;
+                // 2. Flanking Small Hole (Positive offset)
+                svg += `<circle cx="${r4_rad}" cy="0" r="${r4_small}" transform="rotate(${baseAngle + offsetDeg})" />`;
+                // 3. Flanking Small Hole (Negative offset)
+                svg += `<circle cx="${r4_rad}" cy="0" r="${r4_small}" transform="rotate(${baseAngle - offsetDeg})" />`;
+            }
+            svg += `</g>`;
+
+            // Close main group and SVG tag
+            svg += `</g></svg>`;
+            return svg;
+        }
+
+        function updatePreview() {
+            // Regenerate SVG and inject into preview container
+            document.getElementById('svgContainer').innerHTML = generateSVG();
+        }
+
+        function downloadSVG() {
+            // Generate current SVG content
+            const svgContent = generateSVG();
+            // Create a Blob object from the content
+            const blob = new Blob([svgContent], {type: "image/svg+xml;charset=utf-8"});
+            // Create a temporary download link
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "tbark_custom_disc.svg";
+            document.body.appendChild(link);
+            // Trigger click and cleanup
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Add event listeners to all numerical inputs to update preview instantly upon change
+        document.querySelectorAll('input[type="number"]').forEach(input => {
+            input.addEventListener('input', updatePreview);
+        });
+
+        // Initialize preview on page load
+        updatePreview();
+
+    // Disable Right Click
+    document.addEventListener('contextmenu', event => event.preventDefault());
+
+    // Disable Shortcuts (Ctrl+U, Ctrl+S, Ctrl+Shift+I, F12)
+    document.onkeydown = function(e) {
+        if(e.keyCode == 123) { return false; } // F12
+        if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) { return false; } // Ctrl+Shift+I
+        if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) { return false; } // Ctrl+U
+        if(e.ctrlKey && e.keyCode == 'S'.charCodeAt(0)) { return false; } // Ctrl+S
+    }
+    </script>
+</body>
+</html>
